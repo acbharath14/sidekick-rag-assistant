@@ -823,7 +823,7 @@ with st.sidebar:
             + (" + rerank" if settings.rerank_enabled else "")
         )
         st.caption(
-            "Model is set via RAG_DEMO_MODEL (default qwen3:8b); "
+            "Model is set via RAG_DEMO_MODEL (default qwen3-coder:30b); "
             "there is no in-app model switcher yet."
         )
         if settings.fake or settings.llm_provider != "ollama":

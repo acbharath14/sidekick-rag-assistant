@@ -8,7 +8,7 @@ Steps, each skipped when already done (so re-running is safe):
   1. Dependencies importable (else: `pip install -r requirements.txt`).
   2. Ollama installed (install if absent, see install_command) and
      running (start `ollama serve` if the server is down).
-  3. Default model `qwen3:8b` pulled (skip if already present).
+  3. Default model `qwen3-coder:30b` pulled (skip if already present).
   4. Prerequisite check: a per-source readiness report for all 8
      sources is printed BEFORE any index build, so a missing repo,
      credential, or package is reported with its fix instead of
@@ -49,7 +49,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MODEL = "qwen3:8b"
+DEFAULT_MODEL = "qwen3-coder:30b"
 OLLAMA_URL = "http://localhost:11434"
 DEMO_SOURCES = ("meridian", "confluence-mock")
 TEST_QUESTION = "How long are API tokens valid, and what happens when one expires?"
