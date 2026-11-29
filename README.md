@@ -47,7 +47,7 @@ the retrieval pipeline, caching, and scale notes.
 | Component | Default | Override |
 |---|---|---|
 | Embeddings | `sentence-transformers/all-MiniLM-L6-v2` (local, no key) | `RAG_DEMO_EMBEDDINGS=fake` |
-| LLM | Ollama `qwen3:8b` at `localhost:11434` | `RAG_DEMO_MODEL`, `RAG_DEMO_BASE_URL` |
+| LLM | Ollama `qwen3-coder:30b` at `localhost:11434` | `RAG_DEMO_MODEL`, `RAG_DEMO_BASE_URL` |
 | Retrieval | hybrid (BM25+dense), `top_k=8` | `RAG_DEMO_RETRIEVAL=dense` (pure vector search) |
 | Rerank | on (off under `RAG_DEMO_FAKE=1`) | `RAG_DEMO_RERANK=0` to disable (cross-encoder, downloads once) |
 | Relevance floor | 0.5 confidence (off under `RAG_DEMO_FAKE=1`) | `RAG_DEMO_RELEVANCE_FLOOR=0` to disable, or any 0–1 value |
@@ -139,7 +139,7 @@ differently on Windows:
 
 `python scripts/setup.py` is the idempotent bootstrap: it checks
 dependencies, installs/starts Ollama if absent, pulls the default model
-(`qwen3:8b`), builds the demo indexes (Meridian + Confluence mock), and
+(`qwen3-coder:30b`), builds the demo indexes (Meridian + Confluence mock), and
 verifies with one test question. Re-running is safe: every step is
 skipped when already done. Limits: model weights are gigabytes
 and are fetched, not cloned, so the repo stays light. The macOS and

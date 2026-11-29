@@ -46,9 +46,9 @@ class Settings:
         )
     )
 
-    # LLM: "ollama" (default) or "fake". Ollama model defaults to qwen3:8b.
+    # LLM: "ollama" (default) or "fake". Ollama model defaults to qwen3-coder:30b.
     llm_provider: str = field(default_factory=lambda: os.environ.get("RAG_DEMO_LLM", "ollama"))
-    ollama_model: str = field(default_factory=lambda: os.environ.get("RAG_DEMO_MODEL", "qwen3:8b"))
+    ollama_model: str = field(default_factory=lambda: os.environ.get("RAG_DEMO_MODEL", "qwen3-coder:30b"))
     ollama_base_url: str = field(
         default_factory=lambda: os.environ.get("RAG_DEMO_BASE_URL", "http://localhost:11434")
     )

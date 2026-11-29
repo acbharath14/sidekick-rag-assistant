@@ -96,7 +96,7 @@ Override via `RAG_DEMO_EMBEDDINGS` / `RAG_DEMO_EMBEDDING_MODEL`.
 
 | Mode | Implementation | When |
 |---|---|---|
-| Default | Ollama `qwen3:8b` at `localhost:11434` | Real use |
+| Default | Ollama `qwen3-coder:30b` at `localhost:11434` | Real use |
 | Fake | `FakeListLLM` with a canned cited response | Tests, CI |
 
 Override via `RAG_DEMO_LLM`, `RAG_DEMO_MODEL`, `RAG_DEMO_BASE_URL`.
@@ -165,7 +165,7 @@ Single `Settings` dataclass; everything overridable by env:
 | Chunk size / overlap | — | 500 / 50 |
 | Top-k | — | 4 |
 | Embedding provider/model | `RAG_DEMO_EMBEDDINGS` / `RAG_DEMO_EMBEDDING_MODEL` | huggingface / all-MiniLM-L6-v2 |
-| LLM provider/model/URL | `RAG_DEMO_LLM` / `RAG_DEMO_MODEL` / `RAG_DEMO_BASE_URL` | ollama / qwen3:8b / localhost:11434 |
+| LLM provider/model/URL | `RAG_DEMO_LLM` / `RAG_DEMO_MODEL` / `RAG_DEMO_BASE_URL` | ollama / qwen3-coder:30b / localhost:11434 |
 | Fake mode | `RAG_DEMO_FAKE=1` | off |
 
 ---

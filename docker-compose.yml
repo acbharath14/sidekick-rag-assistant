@@ -19,7 +19,7 @@ services:
       OLLAMA_BASE_URL: http://ollama:11434
       # Smoke-test mode: deterministic fake embeddings + fake LLM, so the
       # stack boots with no model download. For real local-LLM answers,
-      # remove this line and `docker exec sidekick-ollama-1 ollama pull qwen3:8b`.
+      # remove this line and `docker exec sidekick-ollama-1 ollama pull qwen3-coder:30b`.
       RAG_DEMO_FAKE: "1"
       RAG_DEMO_INDEX_DIR: /data/index
     volumes:
