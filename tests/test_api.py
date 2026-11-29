@@ -554,6 +554,22 @@ def test_upload_jpg_empty_ocr_text_rejected():
     assert "No text found" in body["error"]
 
 
+def test_upload_jpg_low_coherence_surfaces_retake_hint():
+    """OCR that returns only fragments is rejected with a retake hint,
+    not indexed as garbage."""
+    from unittest.mock import patch
+
+    from rag_demo.ocr import LOW_COHERENCE_HINT
+
+    with patch("rag_demo.ocr.ocr_image", side_effect=RuntimeError(LOW_COHERENCE_HINT)):
+        r = _upload_image(client)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is False
+    assert "Couldn't read" in body["error"]
+    assert "screenshot" in body["error"]
+
+
 # --- Cancel-on-disconnect for the streaming endpoints ---------------------
 #
 # The stream driver polls request.is_disconnected() while a generation is
