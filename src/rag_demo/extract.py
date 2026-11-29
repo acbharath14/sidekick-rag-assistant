@@ -95,7 +95,8 @@ def extract_text_with_meta(filename: str, data: bytes) -> tuple[str, str]:
 
 def _extract_image(data: bytes) -> str:
     """OCR a standalone image. Raises RuntimeError with install
-    instructions when the OCR backend is missing."""
+    instructions when the OCR backend is missing, or with a retake hint
+    when the OCR output is fragments (see ocr.py)."""
     from .ocr import ocr_image
 
     return ocr_image(data)

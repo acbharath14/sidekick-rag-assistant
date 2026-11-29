@@ -4,6 +4,7 @@ import os
 
 os.environ["RAG_DEMO_FAKE"] = "1"
 
+import shutil
 import sys
 from pathlib import Path
 
@@ -903,9 +904,186 @@ def test_ocr_image_reads_text(monkeypatch):
     buf = io.BytesIO()
     Image.new("RGB", (8, 8), "white").save(buf, format="PNG")
     monkeypatch.setattr(
-        pytesseract, "image_to_string", lambda img: "  hello from photo\n"
+        pytesseract,
+        "image_to_data",
+        lambda img, config, output_type: _image_to_data_dict(
+            [("hello", 90), ("from", 92), ("photo", 88)]
+        ),
     )
     assert ocr_image(buf.getvalue()) == "hello from photo"
+
+
+def _image_to_data_dict(words):
+    """Build a pytesseract image_to_data dict from (text, conf) pairs,
+    all on one line."""
+    n = len(words)
+    return {
+        "level": [5] * n,
+        "page_num": [1] * n,
+        "block_num": [1] * n,
+        "par_num": [1] * n,
+        "line_num": [1] * n,
+        "word_num": list(range(1, n + 1)),
+        "left": [0] * n,
+        "top": [0] * n,
+        "width": [10] * n,
+        "height": [10] * n,
+        "conf": [str(c) for _, c in words],
+        "text": [w for w, _ in words],
+    }
+
+
+def test_ocr_image_prefers_higher_confidence_psm(monkeypatch):
+    import io
+
+    import pytesseract
+    from PIL import Image
+
+    from rag_demo.ocr import ocr_image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(buf, format="PNG")
+    seen_configs = []
+
+    def fake_data(img, config, output_type):
+        seen_configs.append(config)
+        if "--psm 6" in config:
+            return _image_to_data_dict([("frag", 20), ("ments", 25)])
+        return _image_to_data_dict([("hello", 90), ("from", 92), ("photo", 88)])
+
+    monkeypatch.setattr(pytesseract, "image_to_data", fake_data)
+    assert ocr_image(buf.getvalue()) == "hello from photo"
+    assert any("--psm 6" in c for c in seen_configs)
+    assert any("--psm 11" in c for c in seen_configs)
+
+
+def test_ocr_image_low_coherence_raises_retake_hint(monkeypatch):
+    import io
+
+    import pytesseract
+    from PIL import Image
+
+    from rag_demo.ocr import ocr_image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(buf, format="PNG")
+    # Fragments at low confidence, like a phone photo of a screen.
+    monkeypatch.setattr(
+        pytesseract,
+        "image_to_data",
+        lambda img, config, output_type: _image_to_data_dict(
+            [("sctop", 30), ("crct", 25), ("1", 40), ("|", 15), ("ta", 35)]
+        ),
+    )
+    with pytest.raises(RuntimeError) as excinfo:
+        ocr_image(buf.getvalue())
+    assert "could not be read reliably" in str(excinfo.value)
+    assert "screenshot" in str(excinfo.value)
+
+
+def test_ocr_image_sparse_high_confidence_passes(monkeypatch):
+    import io
+
+    import pytesseract
+    from PIL import Image
+
+    from rag_demo.ocr import ocr_image
+
+    # A sparse whiteboard with only 5 words must not be rejected: the
+    # gate is on confidence, not word count.
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(buf, format="PNG")
+    monkeypatch.setattr(
+        pytesseract,
+        "image_to_data",
+        lambda img, config, output_type: _image_to_data_dict(
+            [("Q3", 95), ("targets", 96), ("Ship", 94), ("by", 95), ("Friday", 96)]
+        ),
+    )
+    assert ocr_image(buf.getvalue()) == "Q3 targets Ship by Friday"
+
+
+def test_ocr_image_preprocesses_to_grayscale(monkeypatch):
+    import io
+
+    import pytesseract
+    from PIL import Image
+
+    from rag_demo.ocr import ocr_image
+
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(buf, format="PNG")
+    seen_modes = []
+
+    def fake_data(img, config, output_type):
+        seen_modes.append(img.mode)
+        return _image_to_data_dict([("hello", 90)])
+
+    monkeypatch.setattr(pytesseract, "image_to_data", fake_data)
+    ocr_image(buf.getvalue())
+    assert seen_modes and all(mode == "L" for mode in seen_modes)
+
+
+def _render_text_image(lines, size=28):
+    from PIL import Image, ImageDraw, ImageFont
+
+    try:
+        font = ImageFont.load_default(size=size)
+    except Exception:
+        font = ImageFont.load_default()
+    pad = 30
+    width = 1200
+    height = pad * 2 + len(lines) * (size + 10)
+    img = Image.new("L", (width, height), 255)
+    draw = ImageDraw.Draw(img)
+    y = pad
+    for line in lines:
+        draw.text((pad, y), line, fill=0, font=font)
+        y += size + 10
+    return img
+
+
+@pytest.mark.skipif(
+    shutil.which("tesseract") is None, reason="tesseract binary not installed"
+)
+def test_ocr_image_reads_rendered_text():
+    import io
+
+    from rag_demo.ocr import ocr_image
+
+    img = _render_text_image(
+        [
+            "The quarterly review covers sales and support.",
+            "Revenue grew twelve percent while churn fell.",
+        ]
+    )
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    text = ocr_image(buf.getvalue())
+    assert "quarterly review" in text
+    assert "Revenue grew" in text
+
+
+@pytest.mark.skipif(
+    shutil.which("tesseract") is None, reason="tesseract binary not installed"
+)
+def test_ocr_image_degraded_text_still_passes():
+    import io
+
+    from PIL import Image
+
+    from rag_demo.ocr import ocr_image
+
+    # A half-size rendering: degraded but real text, mean confidence
+    # ~60, must clear the coherence gate.
+    img = _render_text_image(
+        ["playwright-framework/", "package.json", "environment.ts"]
+    )
+    img = img.resize((img.width // 2, img.height // 2), Image.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    text = ocr_image(buf.getvalue())
+    assert "playwright-framework" in text
 
 
 def test_extract_jpg_routes_to_ocr():

@@ -289,7 +289,9 @@ Upload a PDF, DOCX, TXT, MD, CSV, JPG, or PNG from the sidebar's Sources tab: it
 in-memory, summarized on demand, and queryable without touching the main
 index. **Scanned PDFs** (images, no embedded text) fall back to Tesseract
 OCR automatically, and so do **JPG/PNG photos and screenshots** — images
-need only the tesseract binary, no poppler. First install the binaries:
+need only the tesseract binary, no poppler. A photo of a screen that OCR
+cannot read reliably is rejected with a hint to attach a screenshot file
+instead, or retake the photo straight-on and closer to the text. First install the binaries:
 
 ```bash
 conda install -c conda-forge tesseract poppler
