@@ -7,7 +7,7 @@ interface Props {
   progress: number | null;
 }
 
-const ACCEPT = ".pdf,.docx,.txt,.md,.csv";
+const ACCEPT = ".pdf,.docx,.txt,.md,.csv,.jpg,.jpeg,.png";
 
 export default function AttachButton({ onFile, disabled, progress }: Props) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -48,7 +48,7 @@ export default function AttachButton({ onFile, disabled, progress }: Props) {
         title={
           uploading
             ? `Uploading… ${progress}%`
-            : "Attach a document (PDF, DOCX, TXT, MD, CSV)"
+            : "Attach a document (PDF, DOCX, TXT, MD, CSV, JPG, PNG)"
         }
       >
         <span aria-hidden="true">📎</span>

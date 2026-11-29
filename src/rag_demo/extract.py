@@ -1,7 +1,9 @@
 """Ad-hoc file text extraction for the upload feature.
 
 Supported: .pdf, .docx, .txt/.md (utf-8), .csv (rendered as a markdown
-table, capped at 200 rows). Anything else raises UnsupportedFormat.
+table, capped at 200 rows), .jpg/.jpeg/.png (read with Tesseract OCR via
+ocr.py — the tesseract binary is required, poppler is not). Anything else
+raises UnsupportedFormat.
 
 PDF extraction tries backends in order (inspired by doc-extract-eval):
 pymupdf (fastest) → pdfplumber (best tables) → pypdf (pure Python).
@@ -16,7 +18,9 @@ from __future__ import annotations
 import csv
 import io
 
-SUPPORTED = (".pdf", ".docx", ".txt", ".md", ".csv")
+SUPPORTED = (".pdf", ".docx", ".txt", ".md", ".csv", ".jpg", ".jpeg", ".png")
+
+IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png")
 
 
 class UnsupportedFormat(Exception):
@@ -48,6 +52,12 @@ def verify_magic_bytes(filename: str, data: bytes) -> bool:
         except UnicodeDecodeError:
             return False
         return True
+    if ext in (".jpg", ".jpeg"):
+        # JPEG: SOI marker FF D8 FF.
+        return data.startswith(b"\xff\xd8\xff")
+    if ext == ".png":
+        # PNG signature: 89 50 4E 47 0D 0A 1A 0A.
+        return data.startswith(b"\x89PNG\r\n\x1a\n")
     raise UnsupportedFormat(
         f"{filename!r}: supported types are {', '.join(SUPPORTED)}"
     )
@@ -65,6 +75,8 @@ def extract_text(filename: str, data: bytes) -> str:
         return data.decode("utf-8")
     if ext == ".csv":
         return _extract_csv(data)
+    if ext in IMAGE_EXTENSIONS:
+        return _extract_image(data)
     raise UnsupportedFormat(
         f"{filename!r}: supported types are {', '.join(SUPPORTED)}"
     )
@@ -75,8 +87,18 @@ def extract_text_with_meta(filename: str, data: bytes) -> tuple[str, str]:
     ext = "." + filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
     if ext == ".pdf":
         return _extract_pdf_with_fallback(data)
+    if ext in IMAGE_EXTENSIONS:
+        return _extract_image(data), "ocr"
     text = extract_text(filename, data)
     return text, ext.lstrip(".") if ext else "text"
+
+
+def _extract_image(data: bytes) -> str:
+    """OCR a standalone image. Raises RuntimeError with install
+    instructions when the OCR backend is missing."""
+    from .ocr import ocr_image
+
+    return ocr_image(data)
 
 
 def _extract_pdf(data: bytes) -> str:

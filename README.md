@@ -285,16 +285,17 @@ No auto-detection in v1: the model draws a diagram only when asked.
 
 ### Upload a document
 
-Upload a PDF, DOCX, TXT, MD, or CSV from the sidebar's Sources tab: it's extracted
+Upload a PDF, DOCX, TXT, MD, CSV, JPG, or PNG from the sidebar's Sources tab: it's extracted
 in-memory, summarized on demand, and queryable without touching the main
 index. **Scanned PDFs** (images, no embedded text) fall back to Tesseract
-OCR automatically: first install the binaries:
+OCR automatically, and so do **JPG/PNG photos and screenshots** — images
+need only the tesseract binary, no poppler. First install the binaries:
 
 ```bash
 conda install -c conda-forge tesseract poppler
 ```
 
-In the sidebar's Sources tab: **📎 Upload a document** (PDF, DOCX, TXT, MD, CSV,
+In the sidebar's Sources tab: **📎 Upload a document** (PDF, DOCX, TXT, MD, CSV, JPG, PNG,
 10 MB cap). The app extracts the text in memory, offers a **📝 Summarize**
 button (map-reduce for long docs), and **💬 Ask about this file** builds an
 in-memory index so you can chat over it with `[upload:filename]` citations.
@@ -349,10 +350,12 @@ model reload on CPU.
   filename, upload date, size, chunk count, and which extractor was used.
   Click a document for a detail view: metadata, chunk preview, and the
   LLM summary (regenerable).
-- **Upload.** Attach PDFs, DOCX, TXT, MD, or CSV, from the chat's 📎
+- **Upload.** Attach PDFs, DOCX, TXT, MD, CSV, JPG, or PNG, from the chat's 📎
   button or the cabinet header. PDFs are extracted with a fallback chain
   (pymupdf → pdfplumber → pypdf, inspired by
   [doc-extract-eval](https://github.com/acbharath14/doc-extract-eval)).
+  JPG/PNG photos and screenshots are read with Tesseract OCR (tesseract
+  binary only, no poppler needed).
   A progress bar shows the byte transfer; documents are chunked and
   indexed into the persistent FAISS store on upload.
 - **On-demand summarization.** Each document gets an LLM summary when

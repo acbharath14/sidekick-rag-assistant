@@ -869,6 +869,70 @@ def test_ocr_pdf_helpful_error_without_backend(monkeypatch):
         ocr_pdf(b"not a real pdf")
 
 
+def test_ocr_image_helpful_error_without_backend(monkeypatch):
+    import sys
+
+    from rag_demo.ocr import ocr_image
+
+    # Simulate missing Python wrappers: imports fail -> clear RuntimeError.
+    monkeypatch.setitem(sys.modules, "PIL", None)
+    monkeypatch.setitem(sys.modules, "pytesseract", None)
+    with pytest.raises(RuntimeError) as excinfo:
+        ocr_image(b"\x89PNG\r\n\x1a\nfake")
+    assert "tesseract" in str(excinfo.value)
+    # Images never need poppler — the hint must not send users after it.
+    assert "poppler" not in str(excinfo.value)
+
+
+def test_ocr_image_available_returns_bool():
+    from rag_demo.ocr import ocr_image_available
+
+    assert isinstance(ocr_image_available(), bool)
+
+
+def test_ocr_image_reads_text(monkeypatch):
+    import io
+
+    import pytesseract
+    from PIL import Image
+
+    from rag_demo.ocr import ocr_image
+
+    # A real PNG (written by Pillow) with the OCR call stubbed out, so no
+    # tesseract binary is needed.
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), "white").save(buf, format="PNG")
+    monkeypatch.setattr(
+        pytesseract, "image_to_string", lambda img: "  hello from photo\n"
+    )
+    assert ocr_image(buf.getvalue()) == "hello from photo"
+
+
+def test_extract_jpg_routes_to_ocr():
+    from unittest.mock import patch
+
+    from rag_demo.extract import extract_text, extract_text_with_meta
+
+    jpeg = b"\xff\xd8\xff\xe0" + b"\x00" * 16
+    with patch("rag_demo.ocr.ocr_image", return_value="photo text"):
+        assert extract_text("photo.jpg", jpeg) == "photo text"
+        text, extractor = extract_text_with_meta("photo.jpg", jpeg)
+        assert text == "photo text"
+        assert extractor == "ocr"
+
+
+def test_extract_png_routes_to_ocr():
+    from unittest.mock import patch
+
+    from rag_demo.extract import extract_text_with_meta
+
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
+    with patch("rag_demo.ocr.ocr_image", return_value="screenshot text"):
+        text, extractor = extract_text_with_meta("shot.PNG", png)
+        assert text == "screenshot text"
+        assert extractor == "ocr"
+
+
 # --- Phase 1 (S1): cached models/indexes ---------------------------------
 # The counting factory stands in for the real embeddings constructor:
 # every construction is counted, so these tests prove single construction
