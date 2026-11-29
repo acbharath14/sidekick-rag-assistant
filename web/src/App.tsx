@@ -699,7 +699,16 @@ export default function App() {
         )}
         {chatError && (
           <div className="chat-error" role="alert">
-            {chatError}
+            <span>{chatError}</span>
+            <button
+              type="button"
+              className="error-dismiss"
+              onClick={() => setChatError(null)}
+              aria-label="Dismiss chat error"
+              title="Dismiss"
+            >
+              ×
+            </button>
           </div>
         )}
           </>
@@ -737,7 +746,16 @@ export default function App() {
         )}
         {uploadError && (
           <div className="upload-error" role="alert">
-            {uploadError}
+            <span>{uploadError}</span>
+            <button
+              type="button"
+              className="error-dismiss"
+              onClick={() => setUploadError(null)}
+              aria-label="Dismiss upload error"
+              title="Dismiss"
+            >
+              ×
+            </button>
           </div>
         )}
         <div className="composer-row">
