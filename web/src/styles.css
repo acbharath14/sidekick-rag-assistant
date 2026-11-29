@@ -503,6 +503,26 @@ body {
   border-radius: var(--radius);
   padding: 10px 14px;
   font-size: 0.9rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.error-dismiss {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.error-dismiss:hover {
+  background: var(--pill-bg);
 }
 
 .composer {
@@ -868,6 +888,10 @@ body {
   padding: 8px 12px;
   margin-bottom: 8px;
   font-size: 0.9rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .thinking {

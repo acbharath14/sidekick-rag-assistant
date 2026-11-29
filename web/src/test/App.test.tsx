@@ -35,9 +35,10 @@ vi.mock("../api", () => ({
   uploadFile: vi.fn(),
 }));
 
-import { streamChat } from "../api";
+import { streamChat, uploadFile } from "../api";
 
 const mockedStreamChat = vi.mocked(streamChat);
+const mockedUploadFile = vi.mocked(uploadFile);
 
 afterEach(cleanup);
 
@@ -52,6 +53,33 @@ async function renderApp() {
   render(<App />);
   return screen.findByRole("button", { name: "Agentic" });
 }
+
+describe("Error banners", () => {
+  it("dismisses the upload error", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await screen.findByRole("button", { name: "Agentic" });
+
+    mockedUploadFile.mockRejectedValueOnce(
+      new Error("Couldn't read photo.jpg: no readable text"),
+    );
+    const input = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    await user.upload(
+      input,
+      new File(["x"], "photo.jpg", { type: "image/jpeg" }),
+    );
+
+    await screen.findByText(/Couldn't read photo.jpg/);
+    await user.click(
+      screen.getByRole("button", { name: "Dismiss upload error" }),
+    );
+    expect(
+      screen.queryByText(/Couldn't read photo.jpg/),
+    ).not.toBeInTheDocument();
+  });
+});
 
 describe("Agentic toggle", () => {
   it("starts off and flips on click, persisting the choice", async () => {
