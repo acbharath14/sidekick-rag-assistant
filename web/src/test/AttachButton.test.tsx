@@ -43,6 +43,19 @@ describe("AttachButton", () => {
     expect(onFile.mock.calls[0][0].name).toBe("doc.pdf");
   });
 
+  it("accepts images as well as documents", () => {
+    const { container } = render(
+      <AttachButton onFile={() => {}} disabled={false} progress={null} />,
+    );
+    const input = container.querySelector(
+      'input[type="file"]',
+    ) as HTMLInputElement;
+    const accept = input.getAttribute("accept") ?? "";
+    expect(accept).toContain(".pdf");
+    expect(accept).toContain(".jpg");
+    expect(accept).toContain(".png");
+  });
+
   it("is disabled when the disabled prop is true", () => {
     render(<AttachButton onFile={() => {}} disabled={true} progress={null} />);
     expect(screen.getByRole("button", { name: /attach/i })).toBeDisabled();

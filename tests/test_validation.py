@@ -69,3 +69,39 @@ def test_unsupported_extension_raises():
 def test_case_insensitive_extension():
     assert verify_magic_bytes("REPORT.PDF", b"%PDF-1.4\n") is True
     assert verify_magic_bytes("NOTES.DOCX", b"PK\x03\x04") is True
+
+
+def test_valid_jpeg_header():
+    # JPEG: SOI marker FF D8 FF.
+    data = b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
+    assert verify_magic_bytes("photo.jpg", data) is True
+    assert verify_magic_bytes("photo.jpeg", data) is True
+
+
+def test_valid_png_header():
+    # PNG signature: 89 50 4E 47 0D 0A 1A 0A.
+    data = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"
+    assert verify_magic_bytes("screenshot.png", data) is True
+
+
+def test_text_file_renamed_to_jpg():
+    data = b"hello world\n"
+    assert verify_magic_bytes("evil.jpg", data) is False
+
+
+def test_script_renamed_to_png():
+    data = b"#!/bin/bash\necho pwned\n"
+    assert verify_magic_bytes("evil.png", data) is False
+
+
+def test_empty_file_jpg_fails_signature():
+    assert verify_magic_bytes("empty.jpg", b"") is False
+
+
+def test_empty_file_png_fails_signature():
+    assert verify_magic_bytes("empty.png", b"") is False
+
+
+def test_case_insensitive_image_extension():
+    assert verify_magic_bytes("PHOTO.JPG", b"\xff\xd8\xff\xe0") is True
+    assert verify_magic_bytes("SHOT.PNG", b"\x89PNG\r\n\x1a\n") is True

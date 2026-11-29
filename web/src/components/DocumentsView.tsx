@@ -81,7 +81,7 @@ export default function DocumentsView({
         <label className="cabinet-upload-btn">
           <input
             type="file"
-            accept=".pdf,.docx,.txt,.md,.csv"
+            accept=".pdf,.docx,.txt,.md,.csv,.jpg,.jpeg,.png"
             onChange={pickFile}
             hidden
             disabled={uploading}

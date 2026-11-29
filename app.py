@@ -660,8 +660,8 @@ with st.sidebar:
 
         st.subheader("📎 Upload a document")
         uploaded = st.file_uploader(
-            "PDF, DOCX, TXT, MD, or CSV",
-            type=["pdf", "docx", "txt", "md", "csv"],
+            "PDF, DOCX, TXT, MD, CSV, JPG, or PNG",
+            type=["pdf", "docx", "txt", "md", "csv", "jpg", "jpeg", "png"],
             help="Extracted in memory only — nothing is written to disk or committed.",
         )
         if uploaded is not None:
@@ -695,8 +695,9 @@ with st.sidebar:
                     if not text.strip():
                         st.warning(
                             f"No text found in {uploaded.name}. It's likely a scanned "
-                            "PDF — install OCR support (conda install -c conda-forge "
-                            "tesseract poppler), or copy the text into a .txt file."
+                            "PDF or a photo with no readable text — install OCR support "
+                            "(conda install -c conda-forge tesseract poppler), or copy "
+                            "the text into a .txt file."
                         )
                     else:
                         st.session_state.upload_name = uploaded.name
@@ -1210,7 +1211,7 @@ if not st.session_state.messages:
 🌐 <strong>General knowledge</strong> — Falls back when the corpus doesn't cover it. Always clearly marked.
 </div>
 <div class="capability-card">
-📎 <strong>Your files</strong> — Upload PDF, DOCX, TXT, MD, CSV. Scanned PDFs get OCR automatically.
+📎 <strong>Your files</strong> — Upload PDF, DOCX, TXT, MD, CSV, JPG, PNG. Scanned PDFs and photos get OCR automatically.
 </div>
 """,
         unsafe_allow_html=True,

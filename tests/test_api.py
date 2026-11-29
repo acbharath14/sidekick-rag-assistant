@@ -477,6 +477,83 @@ def test_upload_scanned_pdf_ocr_failure_surfaces_cause():
     assert "tesseract" in body["error"]
 
 
+def _upload_image(client, filename="photo.jpg", content=b"\xff\xd8\xff\xe0" + b"\x00" * 16):
+    return client.post(
+        "/api/upload",
+        files={"file": (filename, content, "image/jpeg")},
+    )
+
+
+def test_upload_jpg_falls_back_to_ocr():
+    """JPG uploads are read with Tesseract OCR, like scanned PDFs."""
+    from unittest.mock import patch
+
+    with patch("rag_demo.ocr.ocr_image", return_value="OCR read this photo."):
+        r = _upload_image(client)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is True, body
+    assert body["extractor"] == "ocr"
+    # Cleanup: remove the test document from the index + SQLite.
+    d = client.delete(f"/api/documents/{body['id']}")
+    assert d.json()["ok"] is True
+
+
+def test_upload_png_falls_back_to_ocr():
+    from unittest.mock import patch
+
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
+    with patch("rag_demo.ocr.ocr_image", return_value="OCR read this shot."):
+        r = client.post(
+            "/api/upload",
+            files={"file": ("shot.png", png, "image/png")},
+        )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is True, body
+    assert body["extractor"] == "ocr"
+    d = client.delete(f"/api/documents/{body['id']}")
+    assert d.json()["ok"] is True
+
+
+def test_upload_jpg_without_ocr_surfaces_install_hint():
+    from unittest.mock import patch
+
+    with patch(
+        "rag_demo.ocr.ocr_image",
+        side_effect=RuntimeError(
+            "OCR needs the tesseract binary on PATH "
+            "(conda install -c conda-forge tesseract)"
+        ),
+    ):
+        r = _upload_image(client)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is False
+    assert "Couldn't read" in body["error"]
+    assert "tesseract" in body["error"]
+
+
+def test_upload_jpg_bad_magic_rejected():
+    r = _upload_image(client, content=b"not a jpeg at all")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is False
+    assert "doesn't match its extension" in body["error"]
+
+
+def test_upload_jpg_empty_ocr_text_rejected():
+    """OCR that reads nothing is the same 'No text found' as an empty doc."""
+    from unittest.mock import patch
+
+    with patch("rag_demo.ocr.ocr_image", return_value="   "):
+        r = _upload_image(client)
+    assert r.status_code == 200
+    body = r.json()
+    assert body["ok"] is False
+    assert "No text found" in body["error"]
+
+
 # --- Cancel-on-disconnect for the streaming endpoints ---------------------
 #
 # The stream driver polls request.is_disconnected() while a generation is
